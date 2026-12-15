@@ -1,0 +1,274 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10101f">
+<title>Somewhere in My Mind ☾</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;min-height:100vh;color:#f2efff;
+background:radial-gradient(ellipse at top,#292447 0%,#151426 48%,#0d0d19 100%);
+font-family:'DM Sans',sans-serif
+}
+.stars{
+position:fixed;inset:0;pointer-events:none;opacity:.45;
+background-image:
+radial-gradient(1px 1px at 20% 30%,white 99%,transparent),
+radial-gradient(1px 1px at 70% 20%,white 99%,transparent),
+radial-gradient(2px 2px at 85% 65%,white 99%,transparent),
+radial-gradient(1px 1px at 40% 80%,white 99%,transparent);
+background-size:190px 190px
+}
+.wrap{position:relative;width:min(100% - 32px,680px);margin:auto;padding:45px 0 60px}
+.center{text-align:center}
+.moon{font-size:38px;color:#d8cbff}
+h1,h2{font-family:'Playfair Display',serif;font-weight:500}
+h1{font-size:clamp(34px,8vw,48px);margin:12px 0}
+.sub{color:#b9b2d1;line-height:1.7}
+.card{
+background:rgba(35,32,57,.82);border:1px solid #51486e;
+border-radius:20px;padding:24px;margin-top:25px;
+box-shadow:0 15px 45px #08081255
+}
+input,textarea,select{
+width:100%;padding:14px;margin:8px 0 14px;color:white;
+background:#171629;border:1px solid #51486e;border-radius:11px;
+font:inherit;outline:none
+}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus{border-color:#b7a4ef}
+button{
+border:0;border-radius:11px;padding:13px 17px;color:#171326;
+background:#d4c6ff;font:600 14px 'DM Sans';cursor:pointer
+}
+button.secondary{color:#e8e2ff;background:#39334f;border:1px solid #62577f}
+button:disabled{opacity:.5;cursor:wait}
+.full{width:100%}
+.switch{color:#cbbaff;background:none;padding:8px}
+.hidden{display:none!important}
+.muted{color:#aaa3c2;font-size:13px;line-height:1.6}
+.notice{color:#e5d9ff;font-size:13px;min-height:20px;margin-top:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.nav button{flex:1;min-width:100px}
+.entry{
+padding:16px;margin:12px 0;background:#19182c;
+border:1px solid #413956;border-radius:13px;
+white-space:pre-wrap;overflow-wrap:anywhere
+}
+.entry small{display:block;color:#aaa3c2;margin-top:10px}
+.section-title{font-size:26px;margin:0 0 8px}
+footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
+</style>
+</head>
+
+<body>
+<div class="stars"></div>
+
+<main class="wrap">
+<header class="center">
+<div class="moon">☾</div>
+<h1>Somewhere in My Mind</h1>
+<p class="sub">a little place for all the things we think,<br>feel, and want to remember.</p>
+</header>
+
+<section id="authCard" class="card">
+<h2 id="authTitle">Welcome back.</h2>
+<p class="muted" id="authDescription">Your little corner of the universe is waiting.</p>
+
+<form id="authForm">
+<label class="muted" for="email">Email address</label>
+<input id="email" type="email" autocomplete="email" placeholder="your@email.com" required>
+
+<label class="muted" for="password">Password</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="Your password" required minlength="6">
+
+<button class="full" id="authButton" type="submit">Log in</button>
+</form>
+
+<p class="center muted" id="switchText">Don't have an account?</p>
+<div class="center">
+<button class="switch" id="switchMode" type="button">Create an account</button>
+</div>
+<p id="authMessage" class="notice" role="status"></p>
+</section>
+
+<section id="app" class="hidden">
+<div class="top">
+<div>
+<p class="muted">YOUR PRIVATE LITTLE SPACE</p>
+<h2 style="margin:0">Hello, again. ☾</h2>
+</div>
+<button class="secondary" id="logout">Log out</button>
+</div>
+
+<div class="card">
+<h2 class="section-title">A little note</h2>
+<p class="muted">This space is ready for the two of you. First, we'll securely connect your accounts.</p>
+<p class="notice" id="pairStatus">Account signed in. Pairing setup is the next step.</p>
+</div>
+
+<div class="nav">
+<button data-page="thoughts" type="button">Random Thoughts</button>
+<button data-page="diary" type="button">Personal Diary</button>
+<button data-page="mood" type="button">Mood Tracker</button>
+</div>
+
+<section id="thoughtsPage" class="card">
+<h2 class="section-title">Random Thoughts</h2>
+<p class="muted">Little thoughts you choose to share with each other.</p>
+<textarea id="thoughtText" placeholder="What's on your mind?"></textarea>
+<button class="full" id="saveThought" type="button">Save thought</button>
+<p class="notice" id="thoughtMessage"></p>
+<div id="thoughtList"></div>
+</section>
+
+<section id="diaryPage" class="card hidden">
+<h2 class="section-title">Personal Diary</h2>
+<p class="muted">A private space for your own thoughts. Only you can read your diary.</p>
+<input id="diaryTitle" placeholder="Give this entry a title">
+<textarea id="diaryText" placeholder="Write anything. This is just for you..."></textarea>
+<button class="full" id="saveDiary" type="button">Save privately</button>
+<p class="notice" id="diaryMessage"></p>
+<div id="diaryList"></div>
+</section>
+
+<section id="moodPage" class="card hidden">
+<h2 class="section-title">Mood Tracker</h2>
+<p class="muted">How are you feeling today?</p>
+<select id="moodSelect">
+<option value="Happy">☀️ Happy</option>
+<option value="Calm">🌙 Calm</option>
+<option value="Loved">💗 Loved</option>
+<option value="Tired">☁️ Tired</option>
+<option value="Sad">🌧️ Sad</option>
+<option value="Anxious">🫧 Anxious</option>
+<option value="Overthinking">🌌 Overthinking</option>
+</select>
+<textarea id="moodNote" placeholder="Want to say a little more? (optional)"></textarea>
+<button class="full" id="saveMood" type="button">Save my mood</button>
+<p class="notice" id="moodMessage"></p>
+<div id="moodList"></div>
+</section>
+</section>
+
+<footer>made of thoughts, little moments, and stardust ☾</footer>
+</main>
+
+<script>
+// SUPABASE CONNECTION
+const SUPABASE_URL = "https://cuqrdndvppvbrjtygfjb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OvuRl7tygASpjvpWTJr_9w_N_XywbKA";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let isSignup = false;
+let currentUser = null;
+
+const $ = id => document.getElementById(id);
+const show = (id, visible) => $(id).classList.toggle("hidden", !visible);
+const message = (id, text) => $(id).textContent = text;
+
+function setMode(signup) {
+isSignup = signup;
+$("authTitle").textContent = signup ? "Make this place yours." : "Welcome back.";
+$("authDescription").textContent = signup
+? "Create your own account to begin."
+: "Your little corner of the universe is waiting.";
+$("authButton").textContent = signup ? "Create account" : "Log in";
+$("switchText").textContent = signup ? "Already have an account?" : "Don't have an account?";
+$("switchMode").textContent = signup ? "Log in instead" : "Create an account";
+$("password").autocomplete = signup ? "new-password" : "current-password";
+message("authMessage", "");
+}
+
+$("switchMode").addEventListener("click", () => setMode(!isSignup));
+
+$("authForm").addEventListener("submit", async event => {
+event.preventDefault();
+
+const email = $("email").value.trim();
+const password = $("password").value;
+
+$("authButton").disabled = true;
+message("authMessage", "Please wait...");
+
+try {
+const result = isSignup
+? await db.auth.signUp({ email, password })
+: await db.auth.signInWithPassword({ email, password });
+
+if (result.error) throw result.error;
+
+if (isSignup && !result.data.session) {
+message("authMessage", "Account created! Check your email to confirm your address, then log in.");
+return;
+}
+
+currentUser = result.data.user;
+await enterApp(currentUser);
+
+} catch(error) {
+message("authMessage", error.message || "Something went wrong.");
+} finally {
+$("authButton").disabled = false;
+}
+});
+
+async function enterApp(user) {
+if (!user) return;
+currentUser = user;
+show("authCard", false);
+show("app", true);
+}
+
+$("logout").addEventListener("click", async () => {
+await db.auth.signOut();
+currentUser = null;
+show("app", false);
+show("authCard", true);
+setMode(false);
+});
+
+document.querySelectorAll("[data-page]").forEach(button => {
+button.addEventListener("click", () => {
+["thoughtsPage","diaryPage","moodPage"].forEach(id => show(id,false));
+show(button.dataset.page + "Page",true);
+});
+});
+
+async function loadSession() {
+const {data,error} = await db.auth.getSession();
+if (error) message("authMessage",error.message);
+if (data.session) await enterApp(data.session.user);
+
+db.auth.onAuthStateChange((_event,session) => {
+if (session) enterApp(session.user);
+else {
+currentUser = null;
+show("app",false);
+show("authCard",true);
+}
+});
+}
+
+loadSession();
+
+// DATABASE FEATURES WILL BE CONNECTED AFTER SECURE PAIRING.
+$("saveThought").addEventListener("click", () =>
+message("thoughtMessage","Shared thoughts will be activated after secure account pairing."));
+
+$("saveDiary").addEventListener("click", () =>
+message("diaryMessage","Private diary storage will be activated after the security setup."));
+
+$("saveMood").addEventListener("click", () =>
+message("moodMessage","Mood tracking will be activated after the security setup."));
+</script>
+</body>
+</html>
