@@ -108,10 +108,20 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <button class="secondary" id="logout">Log out</button>
 </div>
 
-<div class="card">
-<h2 class="section-title">A little note</h2>
-<p class="muted">This space is ready for the two of you. First, we'll securely connect your accounts.</p>
-<p class="notice" id="pairStatus">Account signed in. Pairing setup is the next step.</p>
+<div class="card" id="pairCard">
+<h2 class="section-title">Connect your little space</h2>
+<p class="muted">Create an invitation for the other person, or enter the code they shared with you. Each person needs their own account.</p>
+<button class="full" id="createInvite" type="button">Create invitation code</button>
+<label class="muted" for="inviteCode">Have an invitation code?</label>
+<input id="inviteCode" type="text" inputmode="text" autocomplete="off" maxlength="64" placeholder="Paste the 64-character code">
+<button class="full secondary" id="joinSpace" type="button">Join our space</button>
+<p class="notice" id="pairStatus" role="status">Account signed in. Connect your accounts to continue.</p>
+<div id="inviteResult" class="entry hidden">
+<p class="muted">Your invitation code. Send it privately to Ivanna.</p>
+<strong id="inviteCodeOutput" style="overflow-wrap:anywhere"></strong>
+<button class="secondary full" id="copyInvite" type="button">Copy invitation code</button>
+<small>This code expires in 7 days and can only be used once.</small>
+</div>
 </div>
 
 <div class="nav">
@@ -226,7 +236,84 @@ if (!user) return;
 currentUser = user;
 show("authCard", false);
 show("app", true);
+await refreshPairStatus();
 }
+
+async function refreshPairStatus() {
+if (!currentUser) return;
+show("inviteResult", false);
+message("pairStatus", "Checking your private space...");
+try {
+  const { data, error } = await db.from("couple_members")
+    .select("couple_id")
+    .eq("user_id", currentUser.id)
+    .maybeSingle();
+  if (error) throw error;
+
+  const paired = Boolean(data?.couple_id);
+  message("pairStatus", paired
+    ? "Your account is connected to a private space. 💜"
+    : "Your account is signed in, but it isn't paired yet.");
+  $("createInvite").disabled = paired;
+  $("joinSpace").disabled = paired;
+  $("inviteCode").disabled = paired;
+} catch (error) {
+  message("pairStatus", "Couldn't check pairing status: " + (error.message || "Please try again."));
+}
+}
+
+$("createInvite").addEventListener("click", async () => {
+$("createInvite").disabled = true;
+message("pairStatus", "Creating your invitation...");
+show("inviteResult", false);
+try {
+  const { data, error } = await db.rpc("create_pairing_invite", {
+    p_couple_name: "Somewhere in My Mind"
+  });
+  if (error) throw error;
+  if (typeof data !== "string" || data.length !== 64) {
+    throw new Error("The server returned an unexpected invitation code.");
+  }
+  $("inviteCodeOutput").textContent = data;
+  show("inviteResult", true);
+  message("pairStatus", "Invitation created! Send this code privately to Ivanna.");
+} catch (error) {
+  message("pairStatus", error.message || "Couldn't create the invitation.");
+} finally {
+  $("createInvite").disabled = false;
+}
+});
+
+$("copyInvite").addEventListener("click", async () => {
+const code = $("inviteCodeOutput").textContent;
+try {
+  await navigator.clipboard.writeText(code);
+  message("pairStatus", "Invitation code copied. Send it privately to Ivanna.");
+} catch {
+  message("pairStatus", "Copy wasn't available. Press and hold the code to copy it.");
+}
+});
+
+$("joinSpace").addEventListener("click", async () => {
+const code = $("inviteCode").value.trim();
+if (code.length !== 64) {
+  message("pairStatus", "Please enter the complete 64-character invitation code.");
+  return;
+}
+$("joinSpace").disabled = true;
+message("pairStatus", "Connecting your account...");
+try {
+  const { error } = await db.rpc("accept_pairing_invite", { p_code: code });
+  if (error) throw error;
+  $("inviteCode").value = "";
+  message("pairStatus", "You're connected! Your shared space is now paired. 💜");
+  await refreshPairStatus();
+} catch (error) {
+  message("pairStatus", error.message || "Couldn't join this space.");
+} finally {
+  $("joinSpace").disabled = false;
+}
+});
 
 $("logout").addEventListener("click", async () => {
 await db.auth.signOut();
