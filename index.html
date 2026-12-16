@@ -22,7 +22,7 @@ h1{font-size:clamp(34px,8vw,48px);margin:12px 0}
 .card{background:rgba(35,32,57,.82);border:1px solid #51486e;border-radius:20px;padding:24px;margin-top:25px;box-shadow:0 15px 45px #08081255}
 input,textarea,select{width:100%;padding:14px;margin:8px 0 14px;color:white;background:#171629;border:1px solid #51486e;border-radius:11px;font:inherit;outline:none}
 textarea{min-height:110px;resize:vertical}
-input:focus,textarea:focus{border-color:#b7a4ef}
+input:focus,textarea:focus,select:focus{border-color:#b7a4ef}
 button{border:0;border-radius:11px;padding:13px 17px;color:#171326;background:#d4c6ff;font:600 14px 'DM Sans';cursor:pointer}
 button.secondary{color:#e8e2ff;background:#39334f;border:1px solid #62577f}
 button:disabled{opacity:.5;cursor:wait}
@@ -53,6 +53,7 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <body>
 <div class="stars"></div>
 <main class="wrap">
+
 <header class="center">
 <div class="moon">☾</div>
 <h1>Joyce &amp; Ivanna's Little Universe</h1>
@@ -105,6 +106,7 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <button data-page="mood" type="button">Mood Tracker</button>
 <button data-page="songs" type="button">Song Corner 🎧</button>
 <button data-page="photos" type="button">Random Photo Drop 📸</button>
+<button data-page="capsules" type="button">Time Capsule ⏳</button>
 <button data-page="jar" type="button">Thought Jar</button>
 <button data-page="daily" type="button">Daily Question</button>
 <button data-page="here" type="button">If You Were Here</button>
@@ -177,6 +179,30 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <div id="photoList" class="photo-grid"></div>
 </section>
 
+<section id="capsulesPage" class="card hidden">
+<h2 class="section-title">Time Capsule ⏳</h2>
+<p class="muted">A little message for the future. Write something you want to leave for Ivanna, or something both of you can open someday. 💜</p>
+
+<label class="muted" for="capsuleTitle">Title (optional)</label>
+<input id="capsuleTitle" maxlength="200" placeholder="A little message for the future">
+
+<label class="muted" for="capsuleContent">Your message</label>
+<textarea id="capsuleContent" maxlength="10000" placeholder="What do you want your future selves to read?"></textarea>
+
+<label class="muted" for="capsuleRecipient">Who is this for?</label>
+<select id="capsuleRecipient">
+<option value="both">Both of us</option>
+<option value="ivanna" disabled>Ivanna only — available when she's connected</option>
+</select>
+
+<label class="muted" for="capsuleReveal">When should it open?</label>
+<input id="capsuleReveal" type="datetime-local">
+
+<button class="full" id="saveCapsule" type="button">Seal this time capsule ✨</button>
+<p class="notice" id="capsuleMessage" role="status"></p>
+<div id="capsuleList"></div>
+</section>
+
 <section id="jarPage" class="card hidden">
 <h2 class="section-title">Thought Jar</h2>
 <p class="muted">A little thought from your shared universe, picked from the things you've already saved together.</p>
@@ -227,6 +253,7 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let isSignup = false;
 let currentUser = null;
 let currentCoupleId = null;
+let currentPartnerId = null;
 let appLoadingUserId = null;
 let appReadyUserId = null;
 
@@ -293,9 +320,10 @@ async function enterApp(user) {
 function resetAppSession() {
   currentUser = null;
   currentCoupleId = null;
+  currentPartnerId = null;
   appLoadingUserId = null;
   appReadyUserId = null;
-  ["thoughtList","diaryList","moodList","songList","photoList"].forEach(id => $(id).replaceChildren());
+  ["thoughtList","diaryList","moodList","songList","photoList","capsuleList"].forEach(id => $(id).replaceChildren());
   show("inviteResult", false);
   show("app", false);
   show("authCard", true);
@@ -314,6 +342,7 @@ async function refreshPairStatus() {
     if (error) throw error;
 
     currentCoupleId = data?.couple_id || null;
+    currentPartnerId = null;
     const paired = Boolean(currentCoupleId);
     let memberCount = 0;
 
@@ -322,7 +351,16 @@ async function refreshPairStatus() {
         .select("user_id").eq("couple_id", currentCoupleId);
       if (membersError) throw membersError;
       memberCount = (members || []).length;
+      currentPartnerId = (members || []).find(
+        member => member.user_id !== currentUser.id
+      )?.user_id || null;
     }
+
+    const ivannaOption = $("capsuleRecipient").querySelector('option[value="ivanna"]');
+    ivannaOption.disabled = !currentPartnerId;
+    ivannaOption.textContent = currentPartnerId
+      ? "Ivanna only"
+      : "Ivanna only — available when she's connected";
 
     message("pairStatus", paired
       ? (memberCount >= 2
@@ -336,12 +374,20 @@ async function refreshPairStatus() {
     document.querySelectorAll("[data-page]").forEach(button => button.disabled = !paired);
 
     if (paired) {
-      await Promise.all([loadThoughts(),loadDiary(),loadMoods(),loadSongs(),loadPhotoDrops()]);
+      await Promise.all([
+        loadThoughts(),
+        loadDiary(),
+        loadMoods(),
+        loadSongs(),
+        loadPhotoDrops(),
+        loadTimeCapsules()
+      ]);
     } else {
-      ["thoughtList","diaryList","moodList","songList","photoList"].forEach(id => $(id).replaceChildren());
+      ["thoughtList","diaryList","moodList","songList","photoList","capsuleList"].forEach(id => $(id).replaceChildren());
     }
   } catch (error) {
     currentCoupleId = null;
+    currentPartnerId = null;
     $("createInvite").disabled = false;
     message("pairStatus", "Couldn't check pairing status: " + (error.message || "Please try again."));
   }
@@ -694,6 +740,133 @@ async function deletePhoto(photo, button) {
   }
 }
 
+// TIME CAPSULE
+async function loadTimeCapsules() {
+  if (!currentCoupleId || !currentUser) return;
+
+  const list = $("capsuleList");
+  list.replaceChildren();
+
+  const { data, error } = await db.from("time_capsules")
+    .select("id, sender_id, recipient_id, title, content, reveal_at, created_at")
+    .eq("couple_id", currentCoupleId)
+    .order("reveal_at", { ascending: true });
+
+  if (error) {
+    message("capsuleMessage", error.message || "Couldn't load your time capsules.");
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No sealed messages yet. Create your first little time capsule. 💜";
+    list.appendChild(empty);
+    return;
+  }
+
+  data.forEach(capsule => {
+    const card = document.createElement("article");
+    card.className = "entry";
+
+    const isMine = capsule.sender_id === currentUser.id;
+    const revealDate = new Date(capsule.reveal_at);
+    const isRevealed = revealDate <= new Date();
+
+    const heading = document.createElement("strong");
+    heading.textContent = capsule.title || "A message for the future";
+    card.appendChild(heading);
+
+    const status = document.createElement("p");
+    status.className = "muted";
+
+    if (isMine && !isRevealed) {
+      status.textContent = "🔒 Your capsule · Opens " + revealDate.toLocaleString();
+    } else if (isRevealed) {
+      status.textContent = "✨ Opened · " + revealDate.toLocaleString();
+    } else {
+      status.textContent = "🔒 Waiting for its reveal date";
+    }
+    card.appendChild(status);
+
+    const content = document.createElement("p");
+    content.style.whiteSpace = "pre-wrap";
+    content.textContent = capsule.content;
+    card.appendChild(content);
+
+    const stamp = document.createElement("small");
+    stamp.textContent = isMine ? "Sealed by you" : "Sealed by Ivanna";
+    card.appendChild(stamp);
+
+    list.appendChild(card);
+  });
+}
+
+$("saveCapsule").addEventListener("click", async () => {
+  const title = $("capsuleTitle").value.trim();
+  const content = $("capsuleContent").value.trim();
+  const revealValue = $("capsuleReveal").value;
+  const recipientChoice = $("capsuleRecipient").value;
+
+  if (!currentCoupleId || !currentUser) {
+    message("capsuleMessage", "Connect your accounts first.");
+    return;
+  }
+
+  if (!content) {
+    message("capsuleMessage", "Write your message before sealing it.");
+    return;
+  }
+
+  if (!revealValue) {
+    message("capsuleMessage", "Choose when your capsule should open.");
+    return;
+  }
+
+  const revealDate = new Date(revealValue);
+  if (Number.isNaN(revealDate.getTime()) || revealDate <= new Date()) {
+    message("capsuleMessage", "Choose a future date and time.");
+    return;
+  }
+
+  let recipientId = null;
+  if (recipientChoice === "ivanna") {
+    if (!currentPartnerId) {
+      message("capsuleMessage", "Ivanna needs to join your space first.");
+      return;
+    }
+    recipientId = currentPartnerId;
+  }
+
+  const button = $("saveCapsule");
+  button.disabled = true;
+  message("capsuleMessage", "Sealing your time capsule...");
+
+  try {
+    const { error } = await db.from("time_capsules").insert({
+      couple_id: currentCoupleId,
+      sender_id: currentUser.id,
+      recipient_id: recipientId,
+      title: title || null,
+      content,
+      reveal_at: revealDate.toISOString()
+    });
+
+    if (error) throw error;
+
+    $("capsuleTitle").value = "";
+    $("capsuleContent").value = "";
+    $("capsuleReveal").value = "";
+
+    message("capsuleMessage", "Your time capsule has been sealed. Keep this little message safe. 💜");
+    await loadTimeCapsules();
+  } catch (error) {
+    message("capsuleMessage", error.message || "Couldn't seal your time capsule.");
+  } finally {
+    button.disabled = false;
+  }
+});
+
 // INVITATION CREATION
 $("createInvite").addEventListener("click", async () => {
   const button = $("createInvite");
@@ -771,8 +944,12 @@ $("logout").addEventListener("click", async () => {
 // NAVIGATION
 document.querySelectorAll("[data-page]").forEach(button => {
   button.addEventListener("click", () => {
-    ["thoughtsPage","diaryPage","moodPage","songsPage","photosPage","jarPage","dailyPage","herePage","pausePage"]
-      .forEach(id => show(id, false));
+    [
+      "thoughtsPage","diaryPage","moodPage","songsPage",
+      "photosPage","capsulesPage","jarPage","dailyPage",
+      "herePage","pausePage"
+    ].forEach(id => show(id, false));
+
     show(button.dataset.page + "Page", true);
   });
 });
@@ -868,8 +1045,11 @@ function sendPromptToThoughts(elementId, intro) {
   const prompt = $(elementId).dataset.value || $(elementId).textContent;
   if (!prompt || prompt.startsWith("Tap below") || prompt.startsWith("Imagine the")) return;
   $("thoughtText").value = intro + prompt + "\n\n";
-  ["thoughtsPage","diaryPage","moodPage","songsPage","photosPage","jarPage","dailyPage","herePage","pausePage"]
-    .forEach(id => show(id, false));
+  [
+    "thoughtsPage","diaryPage","moodPage","songsPage",
+    "photosPage","capsulesPage","jarPage","dailyPage",
+    "herePage","pausePage"
+  ].forEach(id => show(id, false));
   show("thoughtsPage", true);
   $("thoughtText").focus();
 }
