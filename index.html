@@ -88,7 +88,7 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <input id="email" type="email" autocomplete="email" placeholder="your@email.com" required>
 
 <label class="muted" for="password">Password</label>
-<input id="password" type="password" autocomplete="current-password" placeholder="Your password" required minlength="6">
+<input id="password" type="password" autocomplete="current-password" placeholder="Your password" required minlength="8">
 
 <button class="full" id="authButton" type="submit">Log in</button>
 </form>
@@ -181,6 +181,7 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let isSignup = false;
 let currentUser = null;
+let currentCoupleId = null;
 
 const $ = id => document.getElementById(id);
 const show = (id, visible) => $(id).classList.toggle("hidden", !visible);
@@ -251,16 +252,89 @@ try {
     .maybeSingle();
   if (error) throw error;
 
-  const paired = Boolean(data?.couple_id);
+  currentCoupleId = data?.couple_id || null;
+  const paired = Boolean(currentCoupleId);
   message("pairStatus", paired
-    ? "Your account is connected to a private space. 💜"
-    : "Your account is signed in, but it isn't paired yet.");
+    ? "Your account is connected to your private space. 💜"
+    : "Your account is signed in, but it isn't paired yet. Create an invitation to connect.");
   $("createInvite").disabled = paired;
   $("joinSpace").disabled = paired;
   $("inviteCode").disabled = paired;
+  document.querySelectorAll("[data-page]").forEach(button => button.disabled = !paired);
+  if (paired) {
+    await Promise.all([loadThoughts(), loadDiary(), loadMoods()]);
+  } else {
+    ["thoughtList", "diaryList", "moodList"].forEach(id => $(id).replaceChildren());
+  }
 } catch (error) {
+  currentCoupleId = null;
   message("pairStatus", "Couldn't check pairing status: " + (error.message || "Please try again."));
 }
+}
+
+function addEntry(containerId, title, content, date, extra = "") {
+  const card = document.createElement("article");
+  card.className = "entry";
+  if (title) {
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    card.appendChild(heading);
+  }
+  const body = document.createElement("p");
+  body.textContent = content;
+  body.style.whiteSpace = "pre-wrap";
+  card.appendChild(body);
+  if (extra) {
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = extra;
+    card.appendChild(note);
+  }
+  const stamp = document.createElement("small");
+  stamp.textContent = date ? new Date(date).toLocaleString() : "Just now";
+  card.appendChild(stamp);
+  $(containerId).appendChild(card);
+}
+
+async function loadThoughts() {
+  if (!currentCoupleId) return;
+  const { data, error } = await db.from("thoughts")
+    .select("id, content, author_id, created_at")
+    .eq("couple_id", currentCoupleId)
+    .order("created_at", { ascending: false });
+  if (error) { message("thoughtMessage", error.message); return; }
+  $("thoughtList").replaceChildren();
+  (data || []).forEach(row => addEntry(
+    "thoughtList", row.author_id === currentUser.id ? "You" : "Ivanna", row.content, row.created_at
+  ));
+}
+
+async function loadDiary() {
+  if (!currentCoupleId || !currentUser) return;
+  const { data, error } = await db.from("diary_entries")
+    .select("id, title, content, mood, created_at")
+    .eq("couple_id", currentCoupleId)
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false });
+  if (error) { message("diaryMessage", error.message); return; }
+  $("diaryList").replaceChildren();
+  (data || []).forEach(row => addEntry(
+    "diaryList", row.title || "My diary", row.content, row.created_at, row.mood ? "Mood: " + row.mood : ""
+  ));
+}
+
+async function loadMoods() {
+  if (!currentCoupleId) return;
+  const { data, error } = await db.from("moods")
+    .select("id, user_id, mood, note, created_at")
+    .eq("couple_id", currentCoupleId)
+    .order("created_at", { ascending: false });
+  if (error) { message("moodMessage", error.message); return; }
+  $("moodList").replaceChildren();
+  (data || []).forEach(row => addEntry(
+    "moodList", row.user_id === currentUser.id ? "Your mood" : "Your partner's mood",
+    row.mood + (row.note ? "\n" + row.note : ""), row.created_at
+  ));
 }
 
 $("createInvite").addEventListener("click", async () => {
@@ -281,7 +355,7 @@ try {
 } catch (error) {
   message("pairStatus", error.message || "Couldn't create the invitation.");
 } finally {
-  $("createInvite").disabled = false;
+  $("createInvite").disabled = Boolean(currentCoupleId);
 }
 });
 
@@ -312,13 +386,14 @@ try {
 } catch (error) {
   message("pairStatus", error.message || "Couldn't join this space.");
 } finally {
-  $("joinSpace").disabled = false;
+  $("joinSpace").disabled = Boolean(currentCoupleId);
 }
 });
 
 $("logout").addEventListener("click", async () => {
 await db.auth.signOut();
 currentUser = null;
+currentCoupleId = null;
 show("app", false);
 show("authCard", true);
 setMode(false);
@@ -340,6 +415,7 @@ db.auth.onAuthStateChange((_event,session) => {
 if (session) enterApp(session.user);
 else {
 currentUser = null;
+currentCoupleId = null;
 show("app",false);
 show("authCard",true);
 }
@@ -348,15 +424,62 @@ show("authCard",true);
 
 loadSession();
 
-// DATABASE FEATURES WILL BE CONNECTED AFTER SECURE PAIRING.
-$("saveThought").addEventListener("click", () =>
-message("thoughtMessage","Shared thoughts will be activated after secure account pairing."));
+// WORKING DATABASE FEATURES
+$("saveThought").addEventListener("click", async () => {
+  const content = $("thoughtText").value.trim();
+  if (!content) { message("thoughtMessage", "Write a little thought first."); return; }
+  if (!currentCoupleId) { message("thoughtMessage", "Connect your accounts first."); return; }
+  $("saveThought").disabled = true;
+  message("thoughtMessage", "Saving your thought...");
+  try {
+    const { error } = await db.from("thoughts").insert({
+      couple_id: currentCoupleId, author_id: currentUser.id, content, category: "random"
+    });
+    if (error) throw error;
+    $("thoughtText").value = "";
+    message("thoughtMessage", "Saved and shared with your little universe. 💜");
+    await loadThoughts();
+  } catch (error) { message("thoughtMessage", error.message || "Couldn't save your thought."); }
+  finally { $("saveThought").disabled = false; }
+});
 
-$("saveDiary").addEventListener("click", () =>
-message("diaryMessage","Private diary storage will be activated after the security setup."));
+$("saveDiary").addEventListener("click", async () => {
+  const title = $("diaryTitle").value.trim();
+  const content = $("diaryText").value.trim();
+  if (!content) { message("diaryMessage", "Write something in your diary first."); return; }
+  if (!currentCoupleId) { message("diaryMessage", "Connect your accounts first."); return; }
+  $("saveDiary").disabled = true;
+  message("diaryMessage", "Saving privately...");
+  try {
+    const { error } = await db.from("diary_entries").insert({
+      couple_id: currentCoupleId, user_id: currentUser.id, title: title || null, content
+    });
+    if (error) throw error;
+    $("diaryTitle").value = "";
+    $("diaryText").value = "";
+    message("diaryMessage", "Saved privately. Only you can read this entry. ☾");
+    await loadDiary();
+  } catch (error) { message("diaryMessage", error.message || "Couldn't save your diary entry."); }
+  finally { $("saveDiary").disabled = false; }
+});
 
-$("saveMood").addEventListener("click", () =>
-message("moodMessage","Mood tracking will be activated after the security setup."));
+$("saveMood").addEventListener("click", async () => {
+  if (!currentCoupleId) { message("moodMessage", "Connect your accounts first."); return; }
+  $("saveMood").disabled = true;
+  message("moodMessage", "Saving your mood...");
+  try {
+    const note = $("moodNote").value.trim();
+    const { error } = await db.from("moods").insert({
+      couple_id: currentCoupleId, user_id: currentUser.id,
+      mood: $("moodSelect").value, note: note || null
+    });
+    if (error) throw error;
+    $("moodNote").value = "";
+    message("moodMessage", "Mood saved. Thanks for checking in with yourself. 💜");
+    await loadMoods();
+  } catch (error) { message("moodMessage", error.message || "Couldn't save your mood."); }
+  finally { $("saveMood").disabled = false; }
+});
 </script>
 </body>
 </html>
