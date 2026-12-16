@@ -9,7 +9,6 @@
 <title>Joyce &amp; Ivanna's Little Universe ☾</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;color:#f2efff;background:radial-gradient(ellipse at top,#292447 0%,#151426 48%,#0d0d19 100%);font-family:'DM Sans',sans-serif}
@@ -37,6 +36,7 @@ button:disabled{opacity:.5;cursor:wait}
 .nav button{flex:1;min-width:100px}
 .entry{padding:16px;margin:12px 0;background:#19182c;border:1px solid #413956;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .entry small{display:block;color:#aaa3c2;margin-top:10px}
+.song-link{display:inline-block;margin-top:10px;color:#d8cbff;text-decoration:underline;overflow-wrap:anywhere}
 .section-title{font-size:26px;margin:0 0 8px}
 .prompt-box{padding:18px;margin:14px 0;background:linear-gradient(145deg,#292442,#1a192d);border:1px solid #62577f;border-radius:15px;color:#eee8ff;line-height:1.7}
 .prompt-box strong{color:#d8cbff}
@@ -45,11 +45,9 @@ button:disabled{opacity:.5;cursor:wait}
 footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 </style>
 </head>
-
 <body>
 <div class="stars"></div>
 <main class="wrap">
-
 <header class="center">
 <div class="moon">☾</div>
 <h1>Joyce &amp; Ivanna's Little Universe</h1>
@@ -59,26 +57,19 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <section id="authCard" class="card">
 <h2 id="authTitle">Welcome back.</h2>
 <p class="muted" id="authDescription">Your little corner of the universe is waiting.</p>
-
 <form id="authForm">
 <label class="muted" for="email">Email address</label>
 <input id="email" type="email" autocomplete="email" placeholder="your@email.com" required>
-
 <label class="muted" for="password">Password</label>
 <input id="password" type="password" autocomplete="current-password" placeholder="Your password" required minlength="8">
-
 <button class="full" id="authButton" type="submit">Log in</button>
 </form>
-
 <p class="center muted" id="switchText">Don't have an account?</p>
-<div class="center">
-<button class="switch" id="switchMode" type="button">Create an account</button>
-</div>
+<div class="center"><button class="switch" id="switchMode" type="button">Create an account</button></div>
 <p id="authMessage" class="notice" role="status"></p>
 </section>
 
 <section id="app" class="hidden">
-
 <div class="top">
 <div>
 <p class="muted">YOUR PRIVATE LITTLE SPACE</p>
@@ -90,16 +81,11 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <div class="card" id="pairCard">
 <h2 class="section-title">Connect your little universe</h2>
 <p class="muted">Create an invitation for the other person, or enter the code they shared with you. Each person needs their own account.</p>
-
 <button class="full" id="createInvite" type="button">Create invitation code</button>
-
 <label class="muted" for="inviteCode">Have an invitation code?</label>
 <input id="inviteCode" type="text" inputmode="text" autocomplete="off" maxlength="64" placeholder="Paste the 64-character code">
-
 <button class="full secondary" id="joinSpace" type="button">Join our space</button>
-
 <p class="notice" id="pairStatus" role="status">Account signed in. Connect your accounts to continue.</p>
-
 <div id="inviteResult" class="entry hidden">
 <p class="muted">Your invitation code. Send it privately to Ivanna.</p>
 <strong id="inviteCodeOutput" style="overflow-wrap:anywhere"></strong>
@@ -112,6 +98,7 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <button data-page="thoughts" type="button">Random Thoughts</button>
 <button data-page="diary" type="button">Personal Diary</button>
 <button data-page="mood" type="button">Mood Tracker</button>
+<button data-page="songs" type="button">Song Corner 🎧</button>
 <button data-page="jar" type="button">Thought Jar</button>
 <button data-page="daily" type="button">Daily Question</button>
 <button data-page="here" type="button">If You Were Here</button>
@@ -140,7 +127,6 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <section id="moodPage" class="card hidden">
 <h2 class="section-title">Mood Tracker</h2>
 <p class="muted">How are you feeling today?</p>
-
 <select id="moodSelect">
 <option value="Happy">☀️ Happy</option>
 <option value="Calm">🌙 Calm</option>
@@ -150,11 +136,26 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <option value="Anxious">🫧 Anxious</option>
 <option value="Overthinking">🌌 Overthinking</option>
 </select>
-
 <textarea id="moodNote" placeholder="Want to say a little more? (optional)"></textarea>
 <button class="full" id="saveMood" type="button">Save my mood</button>
 <p class="notice" id="moodMessage"></p>
 <div id="moodList"></div>
+</section>
+
+<section id="songsPage" class="card hidden">
+<h2 class="section-title">Song Corner 🎧</h2>
+<p class="muted">Songs that remind you of each other, or simply deserve a place in your little universe.</p>
+<label class="muted" for="songTitle">Song title</label>
+<input id="songTitle" maxlength="200" placeholder="What's the song called?" required>
+<label class="muted" for="songArtist">Artist (optional)</label>
+<input id="songArtist" maxlength="200" placeholder="Who sings it?">
+<label class="muted" for="songUrl">Song link (optional)</label>
+<input id="songUrl" type="url" maxlength="1000" placeholder="https://...">
+<label class="muted" for="songNote">A little note (optional)</label>
+<textarea id="songNote" maxlength="2000" placeholder="Why did you add this song?"></textarea>
+<button class="full" id="saveSong" type="button">Add to our songs 💜</button>
+<p class="notice" id="songMessage" role="status"></p>
+<div id="songList"></div>
 </section>
 
 <section id="jarPage" class="card hidden">
@@ -194,14 +195,12 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 </div>
 <p class="muted">Just a small grounding exercise inside your private space. It doesn't save or share your answers.</p>
 </section>
-
 </section>
 
-<footer>Joyce & Ivanna · made of thoughts, little moments, and stardust ☾</footer>
+<footer>Joyce &amp; Ivanna · made of thoughts, little moments, and stardust ☾</footer>
 </main>
 
 <script>
-// SUPABASE CONNECTION
 const SUPABASE_URL = "https://cuqrdndvppvbrjtygfjb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_OvuRl7tygASpjvpWTJr_9w_N_XywbKA";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -233,10 +232,8 @@ $("switchMode").addEventListener("click", () => setMode(!isSignup));
 
 $("authForm").addEventListener("submit", async event => {
   event.preventDefault();
-
   const email = $("email").value.trim();
   const password = $("password").value;
-
   $("authButton").disabled = true;
   message("authMessage", "Please wait...");
 
@@ -244,17 +241,14 @@ $("authForm").addEventListener("submit", async event => {
     const result = isSignup
       ? await db.auth.signUp({ email, password })
       : await db.auth.signInWithPassword({ email, password });
-
     if (result.error) throw result.error;
 
     if (isSignup && !result.data.session) {
       message("authMessage", "Account created! Check your email to confirm your address, then log in.");
       return;
     }
-
     currentUser = result.data.user;
     await enterApp(currentUser);
-
   } catch(error) {
     message("authMessage", error.message || "Something went wrong.");
   } finally {
@@ -264,23 +258,16 @@ $("authForm").addEventListener("submit", async event => {
 
 async function enterApp(user) {
   if (!user) return;
-
-  // Prevent duplicate loading for the same user.
   if (appLoadingUserId === user.id || appReadyUserId === user.id) return;
-
   appLoadingUserId = user.id;
   currentUser = user;
-
   show("authCard", false);
   show("app", true);
-
   try {
     await refreshPairStatus();
     appReadyUserId = user.id;
   } finally {
-    if (appLoadingUserId === user.id) {
-      appLoadingUserId = null;
-    }
+    if (appLoadingUserId === user.id) appLoadingUserId = null;
   }
 }
 
@@ -289,11 +276,7 @@ function resetAppSession() {
   currentCoupleId = null;
   appLoadingUserId = null;
   appReadyUserId = null;
-
-  ["thoughtList", "diaryList", "moodList"].forEach(id => {
-    $(id).replaceChildren();
-  });
-
+  ["thoughtList","diaryList","moodList","songList"].forEach(id => $(id).replaceChildren());
   show("inviteResult", false);
   show("app", false);
   show("authCard", true);
@@ -302,32 +285,23 @@ function resetAppSession() {
 
 async function refreshPairStatus() {
   if (!currentUser) return;
-
   show("inviteResult", false);
   message("pairStatus", "Checking your private space...");
-
   $("createInvite").disabled = false;
 
   try {
     const { data, error } = await db.from("couple_members")
-      .select("couple_id")
-      .eq("user_id", currentUser.id)
-      .maybeSingle();
-
+      .select("couple_id").eq("user_id", currentUser.id).maybeSingle();
     if (error) throw error;
 
     currentCoupleId = data?.couple_id || null;
     const paired = Boolean(currentCoupleId);
-
     let memberCount = 0;
 
     if (paired) {
       const { data: members, error: membersError } = await db.from("couple_members")
-        .select("user_id")
-        .eq("couple_id", currentCoupleId);
-
+        .select("user_id").eq("couple_id", currentCoupleId);
       if (membersError) throw membersError;
-
       memberCount = (members || []).length;
     }
 
@@ -340,23 +314,13 @@ async function refreshPairStatus() {
     $("createInvite").disabled = false;
     $("joinSpace").disabled = paired;
     $("inviteCode").disabled = paired;
-
-    document.querySelectorAll("[data-page]").forEach(button => {
-      button.disabled = !paired;
-    });
+    document.querySelectorAll("[data-page]").forEach(button => button.disabled = !paired);
 
     if (paired) {
-      await Promise.all([
-        loadThoughts(),
-        loadDiary(),
-        loadMoods()
-      ]);
+      await Promise.all([loadThoughts(),loadDiary(),loadMoods(),loadSongs()]);
     } else {
-      ["thoughtList", "diaryList", "moodList"].forEach(id => {
-        $(id).replaceChildren();
-      });
+      ["thoughtList","diaryList","moodList","songList"].forEach(id => $(id).replaceChildren());
     }
-
   } catch (error) {
     currentCoupleId = null;
     $("createInvite").disabled = false;
@@ -367,131 +331,225 @@ async function refreshPairStatus() {
 function addEntry(containerId, title, content, date, extra = "") {
   const card = document.createElement("article");
   card.className = "entry";
-
   if (title) {
     const heading = document.createElement("strong");
     heading.textContent = title;
     card.appendChild(heading);
   }
-
   const body = document.createElement("p");
   body.textContent = content;
   body.style.whiteSpace = "pre-wrap";
   card.appendChild(body);
-
   if (extra) {
     const note = document.createElement("p");
     note.className = "muted";
     note.textContent = extra;
     card.appendChild(note);
   }
-
   const stamp = document.createElement("small");
   stamp.textContent = date ? new Date(date).toLocaleString() : "Just now";
   card.appendChild(stamp);
-
   $(containerId).appendChild(card);
 }
 
 async function loadThoughts() {
   if (!currentCoupleId) return;
-
   const { data, error } = await db.from("thoughts")
     .select("id, content, author_id, created_at")
-    .eq("couple_id", currentCoupleId)
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    message("thoughtMessage", error.message);
-    return;
-  }
-
+    .eq("couple_id", currentCoupleId).order("created_at", { ascending: false });
+  if (error) { message("thoughtMessage", error.message); return; }
   $("thoughtList").replaceChildren();
-
-  (data || []).forEach(row => addEntry(
-    "thoughtList",
+  (data || []).forEach(row => addEntry("thoughtList",
     row.author_id === currentUser.id ? "You" : "Ivanna",
-    row.content,
-    row.created_at
-  ));
+    row.content,row.created_at));
 }
 
 async function loadDiary() {
   if (!currentCoupleId || !currentUser) return;
-
   const { data, error } = await db.from("diary_entries")
     .select("id, title, content, mood, created_at")
-    .eq("couple_id", currentCoupleId)
-    .eq("user_id", currentUser.id)
+    .eq("couple_id", currentCoupleId).eq("user_id", currentUser.id)
     .order("created_at", { ascending: false });
-
-  if (error) {
-    message("diaryMessage", error.message);
-    return;
-  }
-
+  if (error) { message("diaryMessage", error.message); return; }
   $("diaryList").replaceChildren();
-
-  (data || []).forEach(row => addEntry(
-    "diaryList",
-    row.title || "My diary",
-    row.content,
-    row.created_at,
-    row.mood ? "Mood: " + row.mood : ""
-  ));
+  (data || []).forEach(row => addEntry("diaryList",
+    row.title || "My diary",row.content,row.created_at,
+    row.mood ? "Mood: " + row.mood : ""));
 }
 
 async function loadMoods() {
   if (!currentCoupleId) return;
-
   const { data, error } = await db.from("moods")
     .select("id, user_id, mood, note, created_at")
-    .eq("couple_id", currentCoupleId)
-    .order("created_at", { ascending: false });
+    .eq("couple_id", currentCoupleId).order("created_at", { ascending: false });
+  if (error) { message("moodMessage", error.message); return; }
+  $("moodList").replaceChildren();
+  (data || []).forEach(row => addEntry("moodList",
+    row.user_id === currentUser.id ? "Your mood" : "Ivanna's mood",
+    row.mood + (row.note ? "\n" + row.note : ""),row.created_at));
+}
 
+// SONG CORNER
+async function loadSongs() {
+  if (!currentCoupleId) return;
+  const { data, error } = await db.from("songs")
+    .select("id, created_by, song_title, artist, song_url, note, created_at")
+    .eq("couple_id", currentCoupleId).order("created_at", { ascending: false });
   if (error) {
-    message("moodMessage", error.message);
+    message("songMessage", error.message || "Couldn't load your songs.");
     return;
   }
 
-  $("moodList").replaceChildren();
+  const list = $("songList");
+  list.replaceChildren();
 
-  (data || []).forEach(row => addEntry(
-    "moodList",
-    row.user_id === currentUser.id ? "Your mood" : "Ivanna's mood",
-    row.mood + (row.note ? "\n" + row.note : ""),
-    row.created_at
-  ));
+  (data || []).forEach(song => {
+    const card = document.createElement("article");
+    card.className = "entry";
+    const title = document.createElement("strong");
+    title.textContent = song.song_title || "Untitled song";
+    card.appendChild(title);
+
+    if (song.artist) {
+      const artist = document.createElement("p");
+      artist.className = "muted";
+      artist.textContent = song.artist;
+      card.appendChild(artist);
+    }
+    if (song.note) {
+      const note = document.createElement("p");
+      note.textContent = song.note;
+      note.style.whiteSpace = "pre-wrap";
+      card.appendChild(note);
+    }
+    if (song.song_url) {
+      try {
+        const parsedUrl = new URL(song.song_url);
+        if (parsedUrl.protocol === "https:" || parsedUrl.protocol === "http:") {
+          const link = document.createElement("a");
+          link.className = "song-link";
+          link.href = parsedUrl.href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Open song ↗";
+          card.appendChild(link);
+        }
+      } catch {}
+    }
+
+    const stamp = document.createElement("small");
+    stamp.textContent = (song.created_by === currentUser.id ? "Added by you" : "Added by Ivanna") +
+      " · " + (song.created_at ? new Date(song.created_at).toLocaleString() : "Just now");
+    card.appendChild(stamp);
+
+    if (song.created_by === currentUser.id) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "secondary";
+      remove.textContent = "Delete";
+      remove.style.marginTop = "12px";
+      remove.addEventListener("click", () => deleteSong(song.id, remove));
+      card.appendChild(remove);
+    }
+    list.appendChild(card);
+  });
+
+  if (!data || data.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No songs here yet. Add the first one. 💜";
+    list.appendChild(empty);
+  }
 }
+
+async function deleteSong(songId, button) {
+  if (!currentCoupleId || !currentUser) return;
+  if (!confirm("Delete this song from your shared Song Corner?")) return;
+  button.disabled = true;
+  message("songMessage", "Deleting song...");
+  try {
+    const { error } = await db.from("songs").delete()
+      .eq("id", songId).eq("couple_id", currentCoupleId)
+      .eq("created_by", currentUser.id);
+    if (error) throw error;
+    message("songMessage", "Song deleted.");
+    await loadSongs();
+  } catch (error) {
+    message("songMessage", error.message || "Couldn't delete this song.");
+    button.disabled = false;
+  }
+}
+
+$("saveSong").addEventListener("click", async () => {
+  const songTitle = $("songTitle").value.trim();
+  const artist = $("songArtist").value.trim();
+  const songUrl = $("songUrl").value.trim();
+  const note = $("songNote").value.trim();
+
+  if (!songTitle) {
+    message("songMessage", "Please add the song title first.");
+    return;
+  }
+  if (!currentCoupleId || !currentUser) {
+    message("songMessage", "Connect your accounts first.");
+    return;
+  }
+  if (songUrl) {
+    try {
+      const parsedUrl = new URL(songUrl);
+      if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:")
+        throw new Error("Invalid URL protocol");
+    } catch {
+      message("songMessage", "Please enter a valid song link, starting with https:// or http://.");
+      return;
+    }
+  }
+
+  const button = $("saveSong");
+  button.disabled = true;
+  message("songMessage", "Adding your song...");
+  try {
+    const { error } = await db.from("songs").insert({
+      couple_id: currentCoupleId,
+      created_by: currentUser.id,
+      song_title: songTitle,
+      artist: artist || null,
+      song_url: songUrl || null,
+      note: note || null
+    });
+    if (error) throw error;
+    $("songTitle").value = "";
+    $("songArtist").value = "";
+    $("songUrl").value = "";
+    $("songNote").value = "";
+    message("songMessage", "Added to your little universe. 💜");
+    await loadSongs();
+  } catch (error) {
+    message("songMessage", error.message || "Couldn't add this song.");
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // INVITATION CREATION
 $("createInvite").addEventListener("click", async () => {
   const button = $("createInvite");
-
   button.disabled = true;
   message("pairStatus", "Creating your invitation...");
   show("inviteResult", false);
-
   try {
     const { data, error } = await db.rpc("create_pairing_invite", {
       p_couple_name: "Joyce & Ivanna's Little Universe"
     });
-
     if (error) throw error;
-
-    if (typeof data !== "string" || data.length !== 64) {
+    if (typeof data !== "string" || data.length !== 64)
       throw new Error("The server returned an unexpected invitation code.");
-    }
-
     $("inviteCodeOutput").textContent = data;
     show("inviteResult", true);
     message("pairStatus", "Invitation created! You can keep the code private until you're ready.");
-
     await refreshPairStatus();
-
     $("inviteCodeOutput").textContent = data;
     show("inviteResult", true);
-
   } catch (error) {
     message("pairStatus", error.message || "Couldn't create the invitation.");
   } finally {
@@ -501,7 +559,6 @@ $("createInvite").addEventListener("click", async () => {
 
 $("copyInvite").addEventListener("click", async () => {
   const code = $("inviteCodeOutput").textContent;
-
   try {
     await navigator.clipboard.writeText(code);
     message("pairStatus", "Invitation code copied. Keep it private until you're ready to share it.");
@@ -512,27 +569,18 @@ $("copyInvite").addEventListener("click", async () => {
 
 $("joinSpace").addEventListener("click", async () => {
   const code = $("inviteCode").value.trim();
-
   if (code.length !== 64) {
     message("pairStatus", "Please enter the complete 64-character invitation code.");
     return;
   }
-
   $("joinSpace").disabled = true;
   message("pairStatus", "Connecting your account...");
-
   try {
-    const { error } = await db.rpc("accept_pairing_invite", {
-      p_code: code
-    });
-
+    const { error } = await db.rpc("accept_pairing_invite", { p_code: code });
     if (error) throw error;
-
     $("inviteCode").value = "";
     message("pairStatus", "You're connected! Your shared space is now paired. 💜");
-
     await refreshPairStatus();
-
   } catch (error) {
     message("pairStatus", error.message || "Couldn't join this space.");
   } finally {
@@ -544,17 +592,12 @@ $("joinSpace").addEventListener("click", async () => {
 // LOGOUT
 $("logout").addEventListener("click", async () => {
   const button = $("logout");
-
   button.disabled = true;
-
   try {
     const { error } = await db.auth.signOut();
-
     if (error) throw error;
-
     resetAppSession();
     message("authMessage", "You have been logged out safely.");
-
   } catch (error) {
     message("pairStatus", error.message || "Couldn't log out. Please try again.");
   } finally {
@@ -565,16 +608,8 @@ $("logout").addEventListener("click", async () => {
 // NAVIGATION
 document.querySelectorAll("[data-page]").forEach(button => {
   button.addEventListener("click", () => {
-    [
-      "thoughtsPage",
-      "diaryPage",
-      "moodPage",
-      "jarPage",
-      "dailyPage",
-      "herePage",
-      "pausePage"
-    ].forEach(id => show(id, false));
-
+    ["thoughtsPage","diaryPage","moodPage","songsPage","jarPage","dailyPage","herePage","pausePage"]
+      .forEach(id => show(id, false));
     show(button.dataset.page + "Page", true);
   });
 });
@@ -586,51 +621,33 @@ $("pickThought").addEventListener("click", async () => {
     show("jarResult", true);
     return;
   }
-
   const button = $("pickThought");
-
   button.disabled = true;
   button.textContent = "Looking through your jar...";
-
   try {
     const { data, error } = await db.from("thoughts")
       .select("content, author_id, created_at")
       .eq("couple_id", currentCoupleId)
-      .order("created_at", { ascending: false })
-      .limit(100);
-
+      .order("created_at", { ascending: false }).limit(100);
     if (error) throw error;
-
     if (!data || data.length === 0) {
       $("jarResult").textContent = "Your jar is still empty. Save a shared thought first. 💜";
     } else {
       const previous = $("jarResult").dataset.lastIndex;
       let index = Math.floor(Math.random() * data.length);
-
-      if (data.length > 1 && String(index) === previous) {
-        index = (index + 1) % data.length;
-      }
-
+      if (data.length > 1 && String(index) === previous) index = (index + 1) % data.length;
       const thought = data[index];
-
       $("jarResult").replaceChildren();
-
       const quote = document.createElement("p");
       quote.textContent = "“" + thought.content + "”";
       quote.style.whiteSpace = "pre-wrap";
-
       const byline = document.createElement("small");
-      byline.textContent =
-        (thought.author_id === currentUser.id ? "You" : "Your person") +
-        " · " +
-        new Date(thought.created_at).toLocaleString();
-
+      byline.textContent = (thought.author_id === currentUser.id ? "You" : "Your person") +
+        " · " + new Date(thought.created_at).toLocaleString();
       $("jarResult").append(quote, byline);
       $("jarResult").dataset.lastIndex = String(index);
     }
-
     show("jarResult", true);
-
   } catch (error) {
     $("jarResult").textContent = error.message || "Couldn't open the thought jar. Please try again.";
     show("jarResult", true);
@@ -667,11 +684,8 @@ const hereScenarios = [
 
 function choosePrompt(list, previous) {
   let value = list[Math.floor(Math.random() * list.length)];
-
-  if (list.length > 1 && value === previous) {
+  if (list.length > 1 && value === previous)
     value = list[(list.indexOf(value) + 1) % list.length];
-  }
-
   return value;
 }
 
@@ -689,23 +703,10 @@ $("newHerePrompt").addEventListener("click", () => {
 
 function sendPromptToThoughts(elementId, intro) {
   const prompt = $(elementId).dataset.value || $(elementId).textContent;
-
-  if (!prompt || prompt.startsWith("Tap below") || prompt.startsWith("Imagine the")) {
-    return;
-  }
-
+  if (!prompt || prompt.startsWith("Tap below") || prompt.startsWith("Imagine the")) return;
   $("thoughtText").value = intro + prompt + "\n\n";
-
-  [
-    "thoughtsPage",
-    "diaryPage",
-    "moodPage",
-    "jarPage",
-    "dailyPage",
-    "herePage",
-    "pausePage"
-  ].forEach(id => show(id, false));
-
+  ["thoughtsPage","diaryPage","moodPage","songsPage","jarPage","dailyPage","herePage","pausePage"]
+    .forEach(id => show(id, false));
   show("thoughtsPage", true);
   $("thoughtText").focus();
 }
@@ -713,7 +714,6 @@ function sendPromptToThoughts(elementId, intro) {
 $("useDailyPrompt").addEventListener("click", () => {
   sendPromptToThoughts("dailyPrompt", "Today's question: ");
 });
-
 $("useHerePrompt").addEventListener("click", () => {
   sendPromptToThoughts("herePrompt", "If you were here: ");
 });
@@ -727,18 +727,12 @@ const pauseSteps = [
   "Notice two things you can smell, or two scents you like. If you can't smell anything, name two comforting scents.",
   "Think of one kind thing you can tell yourself right now. You don't have to solve everything tonight. 💜"
 ];
-
 let pauseIndex = 0;
-
-function showPauseStep() {
-  $("pausePrompt").textContent = pauseSteps[pauseIndex];
-}
-
+function showPauseStep() { $("pausePrompt").textContent = pauseSteps[pauseIndex]; }
 $("pauseNext").addEventListener("click", () => {
   pauseIndex = (pauseIndex + 1) % pauseSteps.length;
   showPauseStep();
 });
-
 $("pauseReset").addEventListener("click", () => {
   pauseIndex = 0;
   showPauseStep();
@@ -746,39 +740,28 @@ $("pauseReset").addEventListener("click", () => {
 
 // SESSION RESTORATION
 function loadSession() {
-  // Defer app/database work until after the auth callback returns.
   db.auth.onAuthStateChange((_event, session) => {
     setTimeout(() => {
-      if (session?.user) {
-        void enterApp(session.user);
-      } else {
-        resetAppSession();
-      }
+      if (session?.user) void enterApp(session.user);
+      else resetAppSession();
     }, 0);
   });
 }
-
 loadSession();
-
-// DATABASE FEATURES
 
 // SAVE SHARED THOUGHT
 $("saveThought").addEventListener("click", async () => {
   const content = $("thoughtText").value.trim();
-
   if (!content) {
     message("thoughtMessage", "Write a little thought first.");
     return;
   }
-
   if (!currentCoupleId) {
     message("thoughtMessage", "Connect your accounts first.");
     return;
   }
-
   $("saveThought").disabled = true;
   message("thoughtMessage", "Saving your thought...");
-
   try {
     const { error } = await db.from("thoughts").insert({
       couple_id: currentCoupleId,
@@ -786,14 +769,10 @@ $("saveThought").addEventListener("click", async () => {
       content,
       category: "random"
     });
-
     if (error) throw error;
-
     $("thoughtText").value = "";
     message("thoughtMessage", "Saved and shared with your little universe. 💜");
-
     await loadThoughts();
-
   } catch (error) {
     message("thoughtMessage", error.message || "Couldn't save your thought.");
   } finally {
@@ -805,20 +784,16 @@ $("saveThought").addEventListener("click", async () => {
 $("saveDiary").addEventListener("click", async () => {
   const title = $("diaryTitle").value.trim();
   const content = $("diaryText").value.trim();
-
   if (!content) {
     message("diaryMessage", "Write something in your diary first.");
     return;
   }
-
   if (!currentCoupleId) {
     message("diaryMessage", "Connect your accounts first.");
     return;
   }
-
   $("saveDiary").disabled = true;
   message("diaryMessage", "Saving privately...");
-
   try {
     const { error } = await db.from("diary_entries").insert({
       couple_id: currentCoupleId,
@@ -826,16 +801,11 @@ $("saveDiary").addEventListener("click", async () => {
       title: title || null,
       content
     });
-
     if (error) throw error;
-
     $("diaryTitle").value = "";
     $("diaryText").value = "";
-
     message("diaryMessage", "Saved privately. Only you can read this entry. ☾");
-
     await loadDiary();
-
   } catch (error) {
     message("diaryMessage", error.message || "Couldn't save your diary entry.");
   } finally {
@@ -849,27 +819,20 @@ $("saveMood").addEventListener("click", async () => {
     message("moodMessage", "Connect your accounts first.");
     return;
   }
-
   $("saveMood").disabled = true;
   message("moodMessage", "Saving your mood...");
-
   try {
     const note = $("moodNote").value.trim();
-
     const { error } = await db.from("moods").insert({
       couple_id: currentCoupleId,
       user_id: currentUser.id,
       mood: $("moodSelect").value,
       note: note || null
     });
-
     if (error) throw error;
-
     $("moodNote").value = "";
     message("moodMessage", "Mood saved. Thanks for checking in with yourself. 💜");
-
     await loadMoods();
-
   } catch (error) {
     message("moodMessage", error.message || "Couldn't save your mood.");
   } finally {
@@ -877,6 +840,5 @@ $("saveMood").addEventListener("click", async () => {
   }
 });
 </script>
-
 </body>
 </html>
