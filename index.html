@@ -37,6 +37,11 @@ button:disabled{opacity:.5;cursor:wait}
 .entry{padding:16px;margin:12px 0;background:#19182c;border:1px solid #413956;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .entry small{display:block;color:#aaa3c2;margin-top:10px}
 .song-link{display:inline-block;margin-top:10px;color:#d8cbff;text-decoration:underline;overflow-wrap:anywhere}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-top:16px}
+.photo-card{padding:10px;background:#19182c;border:1px solid #413956;border-radius:13px;min-width:0}
+.photo-card img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:9px;background:#11101d}
+.photo-caption{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 4px}
+.photo-card small{display:block;color:#aaa3c2;margin:7px 0;font-size:11px}
 .section-title{font-size:26px;margin:0 0 8px}
 .prompt-box{padding:18px;margin:14px 0;background:linear-gradient(145deg,#292442,#1a192d);border:1px solid #62577f;border-radius:15px;color:#eee8ff;line-height:1.7}
 .prompt-box strong{color:#d8cbff}
@@ -99,6 +104,7 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <button data-page="diary" type="button">Personal Diary</button>
 <button data-page="mood" type="button">Mood Tracker</button>
 <button data-page="songs" type="button">Song Corner 🎧</button>
+<button data-page="photos" type="button">Random Photo Drop 📸</button>
 <button data-page="jar" type="button">Thought Jar</button>
 <button data-page="daily" type="button">Daily Question</button>
 <button data-page="here" type="button">If You Were Here</button>
@@ -156,6 +162,19 @@ footer{text-align:center;color:#77718f;font-size:12px;margin-top:35px}
 <button class="full" id="saveSong" type="button">Add to our songs 💜</button>
 <p class="notice" id="songMessage" role="status"></p>
 <div id="songList"></div>
+</section>
+
+<section id="photosPage" class="card hidden">
+<h2 class="section-title">Random Photo Drop 📸</h2>
+<p class="muted">Little pictures from either of you, kept in your private universe. Upload a photo and add a tiny caption if you want. 💜</p>
+<label class="muted" for="photoFile">Choose a photo</label>
+<input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+<label class="muted" for="photoCaption">Caption (optional)</label>
+<textarea id="photoCaption" maxlength="1000" placeholder="What's happening in this little moment?"></textarea>
+<button class="full" id="uploadPhoto" type="button">Drop a photo into our universe ✨</button>
+<p class="muted">JPG, PNG, WEBP, or GIF · up to 10 MB per photo. Photos are private to your paired space.</p>
+<p class="notice" id="photoMessage" role="status"></p>
+<div id="photoList" class="photo-grid"></div>
 </section>
 
 <section id="jarPage" class="card hidden">
@@ -276,7 +295,7 @@ function resetAppSession() {
   currentCoupleId = null;
   appLoadingUserId = null;
   appReadyUserId = null;
-  ["thoughtList","diaryList","moodList","songList"].forEach(id => $(id).replaceChildren());
+  ["thoughtList","diaryList","moodList","songList","photoList"].forEach(id => $(id).replaceChildren());
   show("inviteResult", false);
   show("app", false);
   show("authCard", true);
@@ -317,9 +336,9 @@ async function refreshPairStatus() {
     document.querySelectorAll("[data-page]").forEach(button => button.disabled = !paired);
 
     if (paired) {
-      await Promise.all([loadThoughts(),loadDiary(),loadMoods(),loadSongs()]);
+      await Promise.all([loadThoughts(),loadDiary(),loadMoods(),loadSongs(),loadPhotoDrops()]);
     } else {
-      ["thoughtList","diaryList","moodList","songList"].forEach(id => $(id).replaceChildren());
+      ["thoughtList","diaryList","moodList","songList","photoList"].forEach(id => $(id).replaceChildren());
     }
   } catch (error) {
     currentCoupleId = null;
@@ -531,6 +550,150 @@ $("saveSong").addEventListener("click", async () => {
   }
 });
 
+// RANDOM PHOTO DROP
+const PHOTO_BUCKET = "photo-drops";
+const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+const PHOTO_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+async function loadPhotoDrops() {
+  if (!currentCoupleId || !currentUser) return;
+  const list = $("photoList");
+  const { data, error } = await db.from("photo_drops")
+    .select("id, user_id, image_path, caption, created_at")
+    .eq("couple_id", currentCoupleId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    message("photoMessage", error.message || "Couldn't load your photos.");
+    return;
+  }
+
+  list.replaceChildren();
+  for (const photo of (data || [])) {
+    const { data: signed, error: signedError } = await db.storage
+      .from(PHOTO_BUCKET).createSignedUrl(photo.image_path, 3600);
+    if (signedError || !signed?.signedUrl) {
+      message("photoMessage", "Some photos couldn't be opened. Please refresh and try again.");
+      continue;
+    }
+
+    const card = document.createElement("article");
+    card.className = "photo-card";
+    const image = document.createElement("img");
+    image.src = signed.signedUrl;
+    image.alt = photo.caption || "A shared photo";
+    image.loading = "lazy";
+    card.appendChild(image);
+
+    if (photo.caption) {
+      const caption = document.createElement("p");
+      caption.className = "photo-caption";
+      caption.textContent = photo.caption;
+      card.appendChild(caption);
+    }
+
+    const stamp = document.createElement("small");
+    stamp.textContent = (photo.user_id === currentUser.id ? "Added by you" : "Added by Ivanna") +
+      " · " + (photo.created_at ? new Date(photo.created_at).toLocaleString() : "Just now");
+    card.appendChild(stamp);
+
+    if (photo.user_id === currentUser.id) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "secondary full";
+      remove.textContent = "Delete photo";
+      remove.addEventListener("click", () => deletePhoto(photo, remove));
+      card.appendChild(remove);
+    }
+    list.appendChild(card);
+  }
+
+  if (!data || data.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No photos here yet. Be the first to drop a little moment. 💜";
+    list.appendChild(empty);
+  }
+}
+
+$("uploadPhoto").addEventListener("click", async () => {
+  const file = $("photoFile").files[0];
+  const caption = $("photoCaption").value.trim();
+  if (!currentCoupleId || !currentUser) {
+    message("photoMessage", "Connect your accounts first.");
+    return;
+  }
+  if (!file) {
+    message("photoMessage", "Choose a photo first.");
+    return;
+  }
+  if (!PHOTO_MIME_TYPES.includes(file.type)) {
+    message("photoMessage", "Please choose a JPG, PNG, WEBP, or GIF image.");
+    return;
+  }
+  if (file.size > PHOTO_MAX_BYTES) {
+    message("photoMessage", "That photo is over 10 MB. Please choose a smaller image.");
+    return;
+  }
+
+  const extensionByType = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif"
+  };
+  const filePath = currentCoupleId + "/" + currentUser.id + "/" + crypto.randomUUID() + "." + extensionByType[file.type];
+  const button = $("uploadPhoto");
+  button.disabled = true;
+  message("photoMessage", "Uploading your photo...");
+  try {
+    const { error: uploadError } = await db.storage.from(PHOTO_BUCKET)
+      .upload(filePath, file, { contentType: file.type, upsert: false });
+    if (uploadError) throw uploadError;
+
+    const { error: insertError } = await db.from("photo_drops").insert({
+      couple_id: currentCoupleId,
+      user_id: currentUser.id,
+      image_path: filePath,
+      caption: caption || null
+    });
+    if (insertError) {
+      await db.storage.from(PHOTO_BUCKET).remove([filePath]);
+      throw insertError;
+    }
+
+    $("photoFile").value = "";
+    $("photoCaption").value = "";
+    message("photoMessage", "Your photo is now in your little universe. 💜");
+    await loadPhotoDrops();
+  } catch (error) {
+    message("photoMessage", error.message || "Couldn't upload this photo. Please try again.");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function deletePhoto(photo, button) {
+  if (!currentCoupleId || !currentUser || photo.user_id !== currentUser.id) return;
+  if (!confirm("Delete this photo from your shared Photo Drop?")) return;
+  button.disabled = true;
+  message("photoMessage", "Deleting your photo...");
+  try {
+    const { error: storageError } = await db.storage.from(PHOTO_BUCKET).remove([photo.image_path]);
+    if (storageError) throw storageError;
+
+    const { error: rowError } = await db.from("photo_drops").delete()
+      .eq("id", photo.id)
+      .eq("couple_id", currentCoupleId)
+      .eq("user_id", currentUser.id);
+    if (rowError) throw rowError;
+    message("photoMessage", "Photo deleted.");
+    await loadPhotoDrops();
+  } catch (error) {
+    message("photoMessage", error.message || "Couldn't delete this photo.");
+    button.disabled = false;
+  }
+}
+
 // INVITATION CREATION
 $("createInvite").addEventListener("click", async () => {
   const button = $("createInvite");
@@ -608,7 +771,7 @@ $("logout").addEventListener("click", async () => {
 // NAVIGATION
 document.querySelectorAll("[data-page]").forEach(button => {
   button.addEventListener("click", () => {
-    ["thoughtsPage","diaryPage","moodPage","songsPage","jarPage","dailyPage","herePage","pausePage"]
+    ["thoughtsPage","diaryPage","moodPage","songsPage","photosPage","jarPage","dailyPage","herePage","pausePage"]
       .forEach(id => show(id, false));
     show(button.dataset.page + "Page", true);
   });
@@ -705,7 +868,7 @@ function sendPromptToThoughts(elementId, intro) {
   const prompt = $(elementId).dataset.value || $(elementId).textContent;
   if (!prompt || prompt.startsWith("Tap below") || prompt.startsWith("Imagine the")) return;
   $("thoughtText").value = intro + prompt + "\n\n";
-  ["thoughtsPage","diaryPage","moodPage","songsPage","jarPage","dailyPage","herePage","pausePage"]
+  ["thoughtsPage","diaryPage","moodPage","songsPage","photosPage","jarPage","dailyPage","herePage","pausePage"]
     .forEach(id => show(id, false));
   show("thoughtsPage", true);
   $("thoughtText").focus();
