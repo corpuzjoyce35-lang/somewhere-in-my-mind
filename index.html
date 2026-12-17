@@ -263,14 +263,14 @@ const $ = id => document.getElementById(id);
 const show = (id, visible) => $(id).classList.toggle("hidden", !visible);
 const message = (id, text) => $(id).textContent = text;
 
-// Show the actual sender name on both accounts.
+// Always show the actual sender's name on BOTH accounts.
 const JOYCE_USER_ID = "785c1234-80ac-4833-9727-a476e3031a9b";
 const IVANNA_USER_ID = "da34710d-dd3e-4359-8b04-e7267596d759";
 
 function senderLabel(userId) {
   if (userId === JOYCE_USER_ID) return "Joyce";
   if (userId === IVANNA_USER_ID) return "Ivanna";
-  return userId === currentUser?.id ? "You" : "Unknown sender";
+  return "Unknown sender";
 }
 
 function setMode(signup) {
@@ -462,7 +462,7 @@ async function loadMoods() {
   if (error) { message("moodMessage", error.message); return; }
   $("moodList").replaceChildren();
   (data || []).forEach(row => addEntry("moodList",
-    senderLabel(row.user_id, "Your mood", "Your partner's mood"),
+    senderLabel(row.user_id),
     row.mood + (row.note ? "\n" + row.note : ""),row.created_at));
 }
 
@@ -515,7 +515,7 @@ async function loadSongs() {
     }
 
     const stamp = document.createElement("small");
-    stamp.textContent = (senderLabel(song.created_by, "Added by you", "Added by your partner")) +
+    stamp.textContent = (senderLabel(song.created_by)) +
       " · " + (song.created_at ? new Date(song.created_at).toLocaleString() : "Just now");
     card.appendChild(stamp);
 
@@ -650,7 +650,7 @@ async function loadPhotoDrops() {
     }
 
     const stamp = document.createElement("small");
-    stamp.textContent = (senderLabel(photo.user_id, "Added by you", "Added by your partner")) +
+    stamp.textContent = (senderLabel(photo.user_id)) +
       " · " + (photo.created_at ? new Date(photo.created_at).toLocaleString() : "Just now");
     card.appendChild(stamp);
 
@@ -807,7 +807,7 @@ async function loadTimeCapsules() {
     card.appendChild(content);
 
     const stamp = document.createElement("small");
-    stamp.textContent = senderLabel(capsule.sender_id, "Sealed by you", "Sealed by your partner");
+    stamp.textContent = senderLabel(capsule.sender_id);
     card.appendChild(stamp);
 
     list.appendChild(card);
