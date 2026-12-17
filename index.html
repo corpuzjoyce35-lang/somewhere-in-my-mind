@@ -263,6 +263,11 @@ const $ = id => document.getElementById(id);
 const show = (id, visible) => $(id).classList.toggle("hidden", !visible);
 const message = (id, text) => $(id).textContent = text;
 
+// Use a neutral partner label instead of assuming the other account is Ivanna.
+function senderLabel(userId, ownLabel = "You", partnerLabel = "Your partner") {
+  return userId === currentUser?.id ? ownLabel : partnerLabel;
+}
+
 function setMode(signup) {
   isSignup = signup;
   $("authTitle").textContent = signup ? "Make this place yours." : "Welcome back.";
@@ -427,7 +432,7 @@ async function loadThoughts() {
   if (error) { message("thoughtMessage", error.message); return; }
   $("thoughtList").replaceChildren();
   (data || []).forEach(row => addEntry("thoughtList",
-    row.author_id === currentUser.id ? "You" : "Ivanna",
+    senderLabel(row.author_id),
     row.content,row.created_at));
 }
 
@@ -452,7 +457,7 @@ async function loadMoods() {
   if (error) { message("moodMessage", error.message); return; }
   $("moodList").replaceChildren();
   (data || []).forEach(row => addEntry("moodList",
-    row.user_id === currentUser.id ? "Your mood" : "Ivanna's mood",
+    senderLabel(row.user_id, "Your mood", "Your partner's mood"),
     row.mood + (row.note ? "\n" + row.note : ""),row.created_at));
 }
 
@@ -505,7 +510,7 @@ async function loadSongs() {
     }
 
     const stamp = document.createElement("small");
-    stamp.textContent = (song.created_by === currentUser.id ? "Added by you" : "Added by Ivanna") +
+    stamp.textContent = (senderLabel(song.created_by, "Added by you", "Added by your partner")) +
       " · " + (song.created_at ? new Date(song.created_at).toLocaleString() : "Just now");
     card.appendChild(stamp);
 
@@ -640,7 +645,7 @@ async function loadPhotoDrops() {
     }
 
     const stamp = document.createElement("small");
-    stamp.textContent = (photo.user_id === currentUser.id ? "Added by you" : "Added by Ivanna") +
+    stamp.textContent = (senderLabel(photo.user_id, "Added by you", "Added by your partner")) +
       " · " + (photo.created_at ? new Date(photo.created_at).toLocaleString() : "Just now");
     card.appendChild(stamp);
 
@@ -797,7 +802,7 @@ async function loadTimeCapsules() {
     card.appendChild(content);
 
     const stamp = document.createElement("small");
-    stamp.textContent = isMine ? "Sealed by you" : "Sealed by Ivanna";
+    stamp.textContent = senderLabel(capsule.sender_id, "Sealed by you", "Sealed by your partner");
     card.appendChild(stamp);
 
     list.appendChild(card);
@@ -984,7 +989,7 @@ $("pickThought").addEventListener("click", async () => {
       quote.textContent = "“" + thought.content + "”";
       quote.style.whiteSpace = "pre-wrap";
       const byline = document.createElement("small");
-      byline.textContent = (thought.author_id === currentUser.id ? "You" : "Your person") +
+      byline.textContent = senderLabel(thought.author_id) +
         " · " + new Date(thought.created_at).toLocaleString();
       $("jarResult").append(quote, byline);
       $("jarResult").dataset.lastIndex = String(index);
