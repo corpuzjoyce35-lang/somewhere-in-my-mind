@@ -263,9 +263,14 @@ const $ = id => document.getElementById(id);
 const show = (id, visible) => $(id).classList.toggle("hidden", !visible);
 const message = (id, text) => $(id).textContent = text;
 
-// Use a neutral partner label instead of assuming the other account is Ivanna.
-function senderLabel(userId, ownLabel = "You", partnerLabel = "Your partner") {
-  return userId === currentUser?.id ? ownLabel : partnerLabel;
+// Show the actual sender name on both accounts.
+const JOYCE_USER_ID = "785c1234-80ac-4833-9727-a476e3031a9b";
+const IVANNA_USER_ID = "da34710d-dd3e-4359-8b04-e7267596d759";
+
+function senderLabel(userId) {
+  if (userId === JOYCE_USER_ID) return "Joyce";
+  if (userId === IVANNA_USER_ID) return "Ivanna";
+  return userId === currentUser?.id ? "You" : "Unknown sender";
 }
 
 function setMode(signup) {
